@@ -1,10 +1,10 @@
 name = "Calculator"
-identifier = "groudon.calculator"
+identifier = "ruby.calculator"
 summary = "Solve simple equations and scientific calculations"
 category = "Accessories"
 runtime = "kahlua"
 entry = "main.lua"
 view = "view.uiml"
 style = "style.css"
-icon = "icon.gvec"
+icon = "icon.vex"
 permissions = []
