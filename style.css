@@ -16,21 +16,33 @@
     height: 1pt;
 }
 
-.header-icon-btn {
+button.flat.header-icon-btn {
     width: 28pt;
     height: 28pt;
     min-width: 28pt;
     min-height: 28pt;
     padding: 4pt;
+    border: 1pt transparent;
     border-radius: 14pt;
 }
 
-.header-icon-btn.active {
+button.flat.header-icon-btn:hover {
+    background: @hover-tint;
+    border: 1pt transparent;
+}
+
+button.flat.header-icon-btn:active {
+    background: @active-tint;
+    border: 1pt transparent;
+}
+
+button.flat.header-icon-btn.active {
     background: @active-tint;
     border: 1pt @border-subtle;
 }
 
-.header-icon-btn.active:hover {
+button.flat.header-icon-btn.active:hover,
+button.flat.header-icon-btn.active:active {
     background: @active-tint;
     border: 1pt @border-strong;
 }
@@ -55,15 +67,9 @@
 }
 
 .info-bar.warning {
-    background: #FFF394;
-    border-bottom: 1pt rgba(173, 95, 0, 0.25);
-    color: #3D2800;
-}
-
-.info-bar.warning.dark {
-    background: #4A3912;
-    border-bottom: 1pt rgba(249, 196, 64, 0.25);
-    color: #FFE16B;
+    background: @warning-bg;
+    border-bottom: 1pt @warning-border;
+    color: @warning-text;
 }
 
 .info-bar-text {
@@ -197,6 +203,7 @@
     background: @window-bg;
     border: 1pt @border-strong;
     border-radius: 6pt;
+    inner-highlight: 1pt @inner-highlight;
     shadow: 0pt 4pt 14pt @shadow-elevated;
 }
 

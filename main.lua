@@ -1361,14 +1361,6 @@ end
 -- 9. Public UI Callbacks (HeaderBar, Entry, Basic & Extended Keypads, History)
 -- ============================================================================
 
-function on_appearance_changed(theme, accent, scale_q16)
-    if theme == 1 then
-        ui_add_class("error-bar", "dark")
-    else
-        ui_remove_class("error-bar", "dark")
-    end
-end
-
 function on_expr_input(val, id)
     hide_error()
     local s = val or ""
@@ -1805,12 +1797,6 @@ function on_key(key, mods)
     elseif key == "backspace" or key == "delete" then
         on_backspace()
     end
-end
-
--- Sync initial system theme at startup so #error-bar styles cleanly in Dark mode
-local init_info = ui_sys_info()
-if init_info ~= nil and init_info.theme ~= nil then
-    on_appearance_changed(init_info.theme, init_info.accent, init_info.scale_q16)
 end
 
 -- Auto-focus expression entry at startup
