@@ -1593,7 +1593,7 @@ function on_fn_reciprocal()
         return
     end
     hide_error()
-    expr_value = "1/(" .. expr_value .. ")"
+    expr_value = "1" .. SYM_DIV .. "(" .. expr_value .. ")"
     ui_set_value("expr-entry", expr_value)
     on_equals()
 end
@@ -1760,7 +1760,26 @@ function on_key(key, mods)
         return
     end
 
-    if history_open or ctrl or alt then
+    if history_open then
+        if not ctrl and not alt then
+            if key == "up" and #history > 0 then
+                if selected_hist_idx > 1 then
+                    selected_hist_idx = selected_hist_idx - 1
+                    render_history()
+                end
+            elseif key == "down" and #history > 0 then
+                if selected_hist_idx < #history then
+                    selected_hist_idx = selected_hist_idx + 1
+                    render_history()
+                end
+            elseif key == "enter" then
+                on_history_insert()
+            end
+        end
+        return
+    end
+
+    if ctrl or alt then
         return
     end
 
