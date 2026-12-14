@@ -1820,3 +1820,95 @@ end
 
 -- Auto-focus expression entry at startup
 ui_focus("expr-entry")
+
+-- ---- macOS Global Menu Bar & Preferences Window ----
+if app and app.menu then
+    local _calc_extended_vis = false
+    app:menu({
+        preferences = {
+            title = "Calculator Preferences",
+            items = {
+                {
+                    key = "extended",
+                    label = "Scientific / Extended Mode",
+                    description = "Show trigonometric, logarithmic, and power functions",
+                    type = "switch",
+                    value = extended_mode == true,
+                    on_change = function(v)
+                        if (extended_mode == true) ~= v then
+                            on_toggle_extended()
+                        end
+                        app:menu_set("mode.extended", { checked = extended_mode == true })
+                    end,
+                },
+                {
+                    key = "history",
+                    label = "Show Calculation History",
+                    description = "Display recent calculations sheet",
+                    type = "switch",
+                    value = history_open == true,
+                    on_change = function(v)
+                        if (history_open == true) ~= v then
+                            on_toggle_history()
+                        end
+                        app:menu_set("mode.history", { checked = history_open == true })
+                    end,
+                },
+            },
+        },
+        help = {
+            title = "Calculator Help",
+            sections = {
+                { heading = "Expressions", body = "Type numbers and operators (+, -, *, /, ^, %, parentheses) directly on the keyboard and press Enter to evaluate." },
+                { heading = "Modes & History", body = "Press Ctrl+E to toggle Scientific mode, Ctrl+H for History, Ctrl+Z to Undo, and Escape to clear." },
+            },
+        },
+        standard = {
+            edit = {
+                undo = function() on_undo() end,
+                copy = function()
+                    if expr_value ~= nil and expr_value ~= "" then ui_clipboard_copy(expr_value) end
+                end,
+                paste = function()
+                    ui_focus("expr-entry")
+                    ui_clipboard_paste()
+                end,
+            },
+        },
+        menus = {
+            {
+                id = "mode",
+                title = "Mode",
+                items = {
+                    {
+                        id = "extended",
+                        label = "Scientific Functions",
+                        shortcut = "Ctrl+E",
+                        checked = (extended_mode == true),
+                        on_action = function()
+                            on_toggle_extended()
+                            app:menu_set("mode.extended", { checked = extended_mode == true })
+                        end,
+                    },
+                    {
+                        id = "history",
+                        label = "Calculation History",
+                        shortcut = "Ctrl+H",
+                        checked = (history_open == true),
+                        on_action = function()
+                            on_toggle_history()
+                            app:menu_set("mode.history", { checked = history_open == true })
+                        end,
+                    },
+                    { separator = true },
+                    {
+                        id = "clear",
+                        label = "Clear Expression",
+                        shortcut = "Esc",
+                        on_action = function() on_clear() end,
+                    },
+                },
+            },
+        },
+    })
+end
