@@ -7,7 +7,7 @@
                 tooltip="History (Ctrl+H)" on-click="on_toggle_history"/>
         <button id="btn-extended" slot="end" class="flat header-icon-btn"
                 icon="view-sidebar-end-symbolic"
-                tooltip="Show extended functionality (Ctrl+E)" on-click="on_toggle_extended"/>
+                tooltip="Show scientific keypad (Ctrl+E)" on-click="on_toggle_extended"/>
     </header-bar>
 
     <overlay>
@@ -54,7 +54,7 @@
                             <button id="btn-0" class="key-btn" on-click="on_key_0">0</button>
                             <button id="btn-dot" class="key-btn" on-click="on_key_dot">.</button>
                             <button id="btn-ans" class="key-btn" disabled="true" tooltip="Insert last result" on-click="on_key_ans">ANS</button>
-                            <button id="btn-eq" class="key-btn suggested key-eq" tooltip="Calculate Result (Enter)" on-click="on_equals">=</button>
+                            <button id="btn-eq" class="key-btn suggested key-eq" tooltip="Calculate result (Enter)" on-click="on_equals">=</button>
                         </grid>
                     </box>
 
@@ -62,13 +62,13 @@
                     <grid id="extended-grid" columns="4" gap="6" class="calc-grid extended-grid hidden">
                         <!-- Row 0 -->
                         <button id="btn-ms" class="key-btn" tooltip="Set memory value" on-click="on_mem_store">MS</button>
-                        <button id="btn-lparen" class="key-btn" tooltip="Start Group" on-click="on_key_lparen">(</button>
-                        <button id="btn-rparen" class="key-btn" tooltip="End Group" on-click="on_key_rparen">)</button>
+                        <button id="btn-lparen" class="key-btn" tooltip="Open parenthesis" on-click="on_key_lparen">(</button>
+                        <button id="btn-rparen" class="key-btn" tooltip="Close parenthesis" on-click="on_key_rparen">)</button>
                         <button id="btn-log10" class="key-btn" tooltip="Logarithm Base 10" on-click="on_fn_log10">log₁₀</button>
                         <!-- Row 1 -->
                         <button id="btn-mr" class="key-btn" disabled="true" tooltip="Recall value from memory" on-click="on_mem_recall">MR</button>
                         <button id="btn-pow" class="key-btn" tooltip="Exponent (^)" on-click="on_key_pow">xʸ</button>
-                        <button id="btn-sqrt" class="key-btn" tooltip="Root" on-click="on_fn_sqrt">√</button>
+                        <button id="btn-sqrt" class="key-btn" tooltip="Square root" on-click="on_fn_sqrt">√</button>
                         <button id="btn-ln" class="key-btn" tooltip="Natural Logarithm" on-click="on_fn_ln">ln</button>
                         <!-- Row 2 -->
                         <button id="btn-mplus" class="key-btn" tooltip="Add to stored value" on-click="on_mem_add">M+</button>

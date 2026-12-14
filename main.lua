@@ -886,17 +886,17 @@ function normalize_tokens(raw_tokens)
             elseif tok.kind == "RPAREN" then
                 depth = depth - 1
                 if depth < 0 then
-                    return nil, "Mismatched parenthesis."
+                    return nil, "Unmatched parenthesis."
                 end
                 if prev ~= nil and prev.kind == "LPAREN" then
-                    return nil, "Malformed expression."
+                    return nil, "Invalid expression."
                 end
             end
 
             -- Validate postfix `%` and binary operators
             if tok.kind == "OP" then
                 if not ends_value(prev) then
-                    return nil, "Malformed expression."
+                    return nil, "Invalid expression."
                 end
             end
 
@@ -911,7 +911,7 @@ function normalize_tokens(raw_tokens)
     end
 
     if depth ~= 0 then
-        return nil, "Mismatched parenthesis."
+        return nil, "Unmatched parenthesis."
     end
     return out, nil
 end
@@ -987,7 +987,7 @@ function to_rpn(tokens)
                 table.insert(rpn, top)
             end
             if not found_lp then
-                return nil, "Mismatched parenthesis."
+                return nil, "Unmatched parenthesis."
             end
             -- Immediately apply enclosing function if present (e.g. sin(0.123)^2)
             if #ops > 0 and ops[#ops].kind == "FUNC" then
@@ -999,7 +999,7 @@ function to_rpn(tokens)
     while #ops > 0 do
         local top = table.remove(ops)
         if top.kind == "LPAREN" or top.kind == "RPAREN" then
-            return nil, "Mismatched parenthesis."
+            return nil, "Unmatched parenthesis."
         end
         table.insert(rpn, top)
     end
@@ -1017,7 +1017,7 @@ function eval_rpn(rpn)
             table.insert(stack, tok.val)
         elseif tok.kind == "NEG" then
             if #stack < 1 then
-                return nil, "Malformed expression."
+                return nil, "Invalid expression."
             end
             local a = table.remove(stack)
             local res, err = clamp_eps(-a)
@@ -1027,7 +1027,7 @@ function eval_rpn(rpn)
             table.insert(stack, res)
         elseif tok.kind == "FUNC" then
             if #stack < 1 then
-                return nil, "Malformed expression."
+                return nil, "Invalid expression."
             end
             local a = table.remove(stack)
             local fn = FUNC_TABLE[tok.val]
@@ -1047,7 +1047,7 @@ function eval_rpn(rpn)
             local op = tok.val
             if op == "%" then
                 if #stack < 1 then
-                    return nil, "Malformed expression."
+                    return nil, "Invalid expression."
                 end
                 local a = table.remove(stack)
                 local res, cerr = clamp_eps(a / 100.0)
@@ -1057,7 +1057,7 @@ function eval_rpn(rpn)
                 table.insert(stack, res)
             else
                 if #stack < 2 then
-                    return nil, "Malformed expression."
+                    return nil, "Invalid expression."
                 end
                 local b = table.remove(stack)
                 local a = table.remove(stack)
@@ -1086,7 +1086,7 @@ function eval_rpn(rpn)
                     end
                     raw_res = a * p10
                 else
-                    return nil, "Malformed expression."
+                    return nil, "Invalid expression."
                 end
 
                 if err ~= nil then
@@ -1102,7 +1102,7 @@ function eval_rpn(rpn)
     end
 
     if #stack ~= 1 then
-        return nil, "Malformed expression."
+        return nil, "Invalid expression."
     end
     return stack[1], nil
 end
@@ -1426,12 +1426,12 @@ function on_toggle_extended()
     if extended_mode then
         ui_remove_class("extended-grid", "hidden")
         ui_add_class("btn-extended", "active")
-        ui_set_tooltip("btn-extended", "Hide extended functionality (Ctrl+E)")
+        ui_set_tooltip("btn-extended", "Hide scientific keypad (Ctrl+E)")
         update_base_strip(nil)
     else
         ui_add_class("extended-grid", "hidden")
         ui_remove_class("btn-extended", "active")
-        ui_set_tooltip("btn-extended", "Show extended functionality (Ctrl+E)")
+        ui_set_tooltip("btn-extended", "Show scientific keypad (Ctrl+E)")
         set_base_strip_visible(false)
     end
     sync_window_size()
