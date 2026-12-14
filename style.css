@@ -116,11 +116,19 @@ button.flat.header-icon-btn.active:active {
     height: 43pt;
     min-height: 43pt;
     shrink: 0;
-    padding: 4pt 10pt;
+    padding: 6pt 12pt;
     font-size: 20pt;
     font-weight: regular;
     text-align: end;
-    border-radius: 4pt;
+    background: @view-bg;
+    border: 1pt @border-strong;
+    border-radius: 6pt;
+    inner-highlight: 1pt @entry-inset-shadow;
+    shadow: 0pt 1pt 0pt @catch-light;
+}
+
+.expr-entry:focus {
+    border: 1pt @accent;
 }
 
 /* ---- Uniform 65 x 43 pt Monochrome-First Keycap Grids ---- */
@@ -155,6 +163,18 @@ button.flat.header-icon-btn.active:active {
 .key-op {
     font-size: 17pt;
     font-weight: regular;
+    background: linear-gradient(vertical, @header-bg-top, @header-bg-bottom);
+}
+
+.key-op:hover {
+    background: @tab-hover-bg;
+    border: 1pt @border-strong;
+}
+
+.key-op:active {
+    background: @button-active-bg;
+    border: 1pt @border-strong;
+    inner-highlight: 1pt @entry-inset-shadow;
 }
 
 .key-eq {
@@ -232,6 +252,11 @@ button.flat.header-icon-btn.active:active {
     min-height: 26pt;
     padding: 4pt 8pt;
     gap: 8pt;
+}
+
+.history-item:hover {
+    background: @hover-tint;
+    border-radius: 4pt;
 }
 
 .history-expr {
