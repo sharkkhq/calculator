@@ -10,6 +10,8 @@
 local PI        = 3.1415926535897932
 local TWO_PI    = 6.2831853071795864
 local HALF_PI   = 1.5707963267948966
+local DEG_TO_RAD = PI / 180.0
+local RAD_TO_DEG = 180.0 / PI
 local E_CONST   = 2.7182818284590452
 local LN2       = 0.6931471805599453
 local LN10      = 2.3025850929940457
@@ -49,6 +51,8 @@ local BASE_STRIP_H    = 30
 
 local expr_value        = ""
 local extended_mode     = false
+local angle_unit        = "rad"      -- "rad" | "deg"
+local show_thousands    = true
 local error_visible     = false
 local base_strip_visible = false
 local history_open      = false
@@ -507,16 +511,49 @@ function calc_acos(x)
     return clamp_eps(HALF_PI - a)
 end
 
+function eval_sin(x)
+    local r = (angle_unit == "deg") and (x * DEG_TO_RAD) or x
+    return calc_sin(r)
+end
+
+function eval_cos(x)
+    local r = (angle_unit == "deg") and (x * DEG_TO_RAD) or x
+    return calc_cos(r)
+end
+
+function eval_tan(x)
+    local r = (angle_unit == "deg") and (x * DEG_TO_RAD) or x
+    return calc_tan(r)
+end
+
+function eval_asin(x)
+    local r, err = calc_asin(x)
+    if err ~= nil then return nil, err end
+    return clamp_eps((angle_unit == "deg") and (r * RAD_TO_DEG) or r)
+end
+
+function eval_acos(x)
+    local r, err = calc_acos(x)
+    if err ~= nil then return nil, err end
+    return clamp_eps((angle_unit == "deg") and (r * RAD_TO_DEG) or r)
+end
+
+function eval_atan(x)
+    local r, err = calc_atan(x)
+    if err ~= nil then return nil, err end
+    return clamp_eps((angle_unit == "deg") and (r * RAD_TO_DEG) or r)
+end
+
 local FUNC_TABLE = {
-    sin  = calc_sin,
-    cos  = calc_cos,
-    tan  = calc_tan,
+    sin  = eval_sin,
+    cos  = eval_cos,
+    tan  = eval_tan,
     sinh = calc_sinh,
     cosh = calc_cosh,
     tanh = calc_tanh,
-    asin = calc_asin,
-    acos = calc_acos,
-    atan = calc_atan,
+    asin = eval_asin,
+    acos = eval_acos,
+    atan = eval_atan,
     log  = calc_log10,
     ln   = calc_ln,
     exp  = calc_exp,
@@ -622,7 +659,7 @@ function format_number(v)
         return out
     end
 
-    local out = format_fixed9_parts(av, separator_symbol)
+    local out = format_fixed9_parts(av, show_thousands and separator_symbol or "")
     if neg and out ~= "0" then
         return "-" .. out
     end
@@ -1297,6 +1334,7 @@ function close_history_sheet()
         history_open = false
         ui_add_class("history-sheet", "hidden")
         ui_remove_class("btn-history", "active")
+        if sync_calc_menu_and_prefs then sync_calc_menu_and_prefs() end
     end
     ui_focus("expr-entry")
 end
@@ -1435,6 +1473,7 @@ function on_toggle_extended()
         set_base_strip_visible(false)
     end
     sync_window_size()
+    if sync_calc_menu_and_prefs then sync_calc_menu_and_prefs() end
     ui_focus("expr-entry")
 end
 
@@ -1452,6 +1491,7 @@ function on_toggle_history()
             selected_hist_idx = 1
         end
         render_history()
+        if sync_calc_menu_and_prefs then sync_calc_menu_and_prefs() end
     end
 end
 
@@ -1482,12 +1522,14 @@ end
 function on_hist_mode_expr(checked)
     if checked then
         history_mode = "expr"
+        if sync_calc_menu_and_prefs then sync_calc_menu_and_prefs() end
     end
 end
 
 function on_hist_mode_res(checked)
     if checked then
         history_mode = "result"
+        if sync_calc_menu_and_prefs then sync_calc_menu_and_prefs() end
     end
 end
 
@@ -1739,6 +1781,9 @@ function on_key(key, mods)
         elseif key == "z" then
             on_undo()
             return
+        elseif key == "c" and shift then
+            copy_last_result()
+            return
         elseif key == "c" then
             if expr_value ~= "" then
                 ui_clipboard_copy(expr_value)
@@ -1818,87 +1863,246 @@ function on_key(key, mods)
     end
 end
 
+function set_angle_unit(unit)
+    local next_unit = (unit == "deg") and "deg" or "rad"
+    angle_unit = next_unit
+    local suffix = (angle_unit == "deg") and " (degrees)" or " (radians)"
+    ui_set_tooltip("btn-sin", "Sine" .. suffix)
+    ui_set_tooltip("btn-cos", "Cosine" .. suffix)
+    ui_set_tooltip("btn-tan", "Tangent" .. suffix)
+    if sync_calc_menu_and_prefs then sync_calc_menu_and_prefs() end
+end
+
+function set_thousands_sep(enabled)
+    show_thousands = (enabled == true)
+    for i = 1, #history do
+        local fmt = format_number(history[i].value)
+        if fmt ~= nil then
+            history[i].result = fmt
+        end
+    end
+    if history_open then
+        render_history()
+    end
+    local clean = preprocess_expr(expr_value)
+    if clean ~= "" then
+        local num = tonumber(clean)
+        if num ~= nil and is_finite(num) then
+            local fmt = format_number(num)
+            if fmt ~= nil and fmt ~= expr_value then
+                expr_value = fmt
+                ui_set_value("expr-entry", expr_value)
+            end
+        end
+    end
+    if sync_calc_menu_and_prefs then sync_calc_menu_and_prefs() end
+end
+
+function set_history_insert_mode(mode)
+    history_mode = (mode == "expr") and "expr" or "result"
+    ui_set_checked("radio-res", history_mode == "result")
+    ui_set_checked("radio-expr", history_mode == "expr")
+    if sync_calc_menu_and_prefs then sync_calc_menu_and_prefs() end
+end
+
+function copy_last_result()
+    if #history > 0 then
+        ui_clipboard_copy(history[1].result)
+        if app and app.toast then app:toast("Copied " .. history[1].result) end
+        return
+    end
+    if trim_spaces(expr_value) ~= "" then
+        local _, formatted, err = evaluate_expression(expr_value)
+        if err == nil and formatted ~= nil then
+            ui_clipboard_copy(formatted)
+            if app and app.toast then app:toast("Copied " .. formatted) end
+            return
+        end
+    end
+    if app and app.toast then app:toast("No result to copy") end
+end
+
 -- Auto-focus expression entry at startup
 ui_focus("expr-entry")
 
 -- ---- macOS Global Menu Bar & Preferences Window ----
 if app and app.menu then
-    local _calc_extended_vis = false
+    local pref_extended = {
+        section = "Keypad",
+        key = "extended",
+        label = "Scientific Keypad",
+        description = "Show trigonometric, logarithmic, power, and memory keys",
+        type = "switch",
+        value = (extended_mode == true),
+        on_change = function(v)
+            if (extended_mode == true) ~= (v == true) then
+                on_toggle_extended()
+            end
+        end,
+    }
+    local pref_angle = {
+        section = "Calculation",
+        key = "angle_unit",
+        label = "Angle Unit",
+        description = "Unit used by sin, cos, tan, and inverse trigonometric functions",
+        type = "choice",
+        options = { "Radians", "Degrees" },
+        value = (angle_unit == "deg") and 1 or 0,
+        on_change = function(idx)
+            set_angle_unit((idx == 1) and "deg" or "rad")
+        end,
+    }
+    local pref_thousands = {
+        key = "thousands_sep",
+        label = "Show Thousands Separators",
+        description = "Group large numbers with commas for readability",
+        type = "switch",
+        value = (show_thousands == true),
+        on_change = function(v)
+            set_thousands_sep(v == true)
+        end,
+    }
+    local pref_hist_insert = {
+        section = "History",
+        key = "history_insert",
+        label = "History Insert Action",
+        description = "Choose whether inserting from History pastes the result or original expression",
+        type = "choice",
+        options = { "Insert Result", "Insert Expression" },
+        value = (history_mode == "expr") and 1 or 0,
+        on_change = function(idx)
+            set_history_insert_mode((idx == 1) and "expr" or "result")
+        end,
+    }
+
+    function sync_calc_menu_and_prefs()
+        pref_extended.value = (extended_mode == true)
+        pref_angle.value = (angle_unit == "deg") and 1 or 0
+        pref_thousands.value = (show_thousands == true)
+        pref_hist_insert.value = (history_mode == "expr") and 1 or 0
+        app:menu_set("mode.extended", { checked = (extended_mode == true) })
+        app:menu_set("mode.history",  { checked = (history_open == true) })
+        app:menu_set("mode.rad",      { checked = (angle_unit == "rad") })
+        app:menu_set("mode.deg",      { checked = (angle_unit == "deg") })
+    end
+
     app:menu({
+        resizable = false,
+        single_window = true,
         preferences = {
             title = "Calculator Preferences",
+            width = 480,
+            height = 420,
             items = {
-                {
-                    key = "extended",
-                    label = "Scientific / Extended Mode",
-                    description = "Show trigonometric, logarithmic, and power functions",
-                    type = "switch",
-                    value = extended_mode == true,
-                    on_change = function(v)
-                        if (extended_mode == true) ~= v then
-                            on_toggle_extended()
-                        end
-                        app:menu_set("mode.extended", { checked = extended_mode == true })
-                    end,
-                },
-                {
-                    key = "history",
-                    label = "Show Calculation History",
-                    description = "Display recent calculations sheet",
-                    type = "switch",
-                    value = history_open == true,
-                    on_change = function(v)
-                        if (history_open == true) ~= v then
-                            on_toggle_history()
-                        end
-                        app:menu_set("mode.history", { checked = history_open == true })
-                    end,
-                },
+                pref_extended,
+                pref_angle,
+                pref_thousands,
+                pref_hist_insert,
             },
         },
         help = {
             title = "Calculator Help",
             sections = {
-                { heading = "Expressions", body = "Type numbers and operators (+, -, *, /, ^, %, parentheses) directly on the keyboard and press Enter to evaluate." },
-                { heading = "Modes & History", body = "Press Ctrl+E to toggle Scientific mode, Ctrl+H for History, Ctrl+Z to Undo, and Escape to clear." },
+                { heading = "Expressions", body = "Type numbers and operators (+, -, *, /, ^, %, parentheses) directly on the keyboard and press Enter or = to evaluate. Implicit multiplication such as 2(3+4) and 2pi is supported." },
+                { heading = "Scientific & Angle Modes", body = "Press Ctrl+E to toggle the Scientific Keypad for trig, hyperbolic, log, root, and base-readout (HEX/OCT/BIN) tools. Switch between Radians and Degrees in the Mode menu or Preferences." },
+                { heading = "Memory & History", body = "Use MS, MR, M+, M-, MC, ANS, and GT for multi-step calculations. Press Ctrl+H to browse Calculation History, Ctrl+Z to Undo, Ctrl+Shift+C to copy the latest result, and Esc to clear." },
             },
         },
         standard = {
-            edit = {
-                undo = function() on_undo() end,
-                copy = function()
-                    if expr_value ~= nil and expr_value ~= "" then ui_clipboard_copy(expr_value) end
-                end,
-                paste = function()
-                    ui_focus("expr-entry")
-                    ui_clipboard_paste()
-                end,
-            },
+            edit = false,
         },
         menus = {
+            {
+                id = "edit",
+                title = "Edit",
+                items = {
+                    {
+                        id = "undo",
+                        label = "Undo",
+                        shortcut = "Ctrl+Z",
+                        on_action = function() on_undo() end,
+                    },
+                    { separator = true },
+                    {
+                        id = "copy",
+                        label = "Copy",
+                        shortcut = "Ctrl+C",
+                        on_action = function()
+                            if expr_value ~= nil and expr_value ~= "" then
+                                ui_clipboard_copy(expr_value)
+                            end
+                        end,
+                    },
+                    {
+                        id = "copy_result",
+                        label = "Copy Result",
+                        shortcut = "Ctrl+Shift+C",
+                        on_action = function() copy_last_result() end,
+                    },
+                    {
+                        id = "paste",
+                        label = "Paste",
+                        shortcut = "Ctrl+V",
+                        on_action = function()
+                            ui_focus("expr-entry")
+                            ui_clipboard_paste()
+                        end,
+                    },
+                    {
+                        id = "select_all",
+                        label = "Select All",
+                        shortcut = "Ctrl+A",
+                        on_action = function()
+                            ui_focus("expr-entry")
+                            __edit_action("select_all")
+                        end,
+                    },
+                    { separator = true },
+                    {
+                        id = "clear_history",
+                        label = "Clear History",
+                        destructive = true,
+                        on_action = function()
+                            if #history == 0 then
+                                if app and app.toast then app:toast("History is already empty") end
+                            else
+                                on_history_clear()
+                                if app and app.toast then app:toast("Cleared calculation history") end
+                            end
+                        end,
+                    },
+                },
+            },
             {
                 id = "mode",
                 title = "Mode",
                 items = {
                     {
                         id = "extended",
-                        label = "Scientific Functions",
+                        label = "Scientific Keypad",
                         shortcut = "Ctrl+E",
                         checked = (extended_mode == true),
-                        on_action = function()
-                            on_toggle_extended()
-                            app:menu_set("mode.extended", { checked = extended_mode == true })
-                        end,
+                        on_action = function() on_toggle_extended() end,
                     },
                     {
                         id = "history",
                         label = "Calculation History",
                         shortcut = "Ctrl+H",
                         checked = (history_open == true),
-                        on_action = function()
-                            on_toggle_history()
-                            app:menu_set("mode.history", { checked = history_open == true })
-                        end,
+                        on_action = function() on_toggle_history() end,
+                    },
+                    { separator = true },
+                    {
+                        id = "rad",
+                        label = "Radians",
+                        checked = (angle_unit == "rad"),
+                        on_action = function() set_angle_unit("rad") end,
+                    },
+                    {
+                        id = "deg",
+                        label = "Degrees",
+                        checked = (angle_unit == "deg"),
+                        on_action = function() set_angle_unit("deg") end,
                     },
                     { separator = true },
                     {
